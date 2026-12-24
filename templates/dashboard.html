@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Sistem Perpustakaan Aman{% endblock %}
+{% block page_heading %}Dashboard Utama{% endblock %}
+
+{% block content %}
+<div class="hero-banner">
+    <div>
+        <h1>Dashboard Perpustakaan</h1>
+        <p>
+            Selamat datang, <strong>{{ current_user }}</strong>.
+            {% if current_role == 'USER' %}
+            Hak akses Anda dibatasi hanya untuk melihat data (<strong>Least Privilege / Read-Only</strong>).
+            {% else %}
+            Anda memiliki akses penuh untuk mengelola katalog buku, anggota, peminjaman, dan audit keamanan.
+            {% endif %}
+        </p>
+    </div>
+    <div>
+        <span class="badge {{ 'badge-admin' if current_role == 'ADMIN' else 'badge-user' }}" style="font-size: 0.85rem; padding: 0.38rem 0.9rem;">
+            Role: {{ current_role }}
+        </span>
+    </div>
+</div>
+
+<div class="grid-4">
+    <div class="stat-card">
+        <div>
+            <div class="stat-label">Total Judul Buku</div>
+            <div class="stat-num">{{ metrics.total_books }}</div>
+        </div>
+        <div class="stat-icon icon-blue" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div>
+            <div class="stat-label">Total Stok Tersedia</div>
+            <div class="stat-num">{{ metrics.total_stock }}</div>
+        </div>
+        <div class="stat-icon icon-emerald" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div>
+            <div class="stat-label">Total Anggota</div>
+            <div class="stat-num">{{ metrics.total_members }}</div>
+        </div>
+        <div class="stat-icon icon-violet" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div>
+            <div class="stat-label">Peminjaman Aktif</div>
+            <div class="stat-num">{{ metrics.active_loans }}</div>
+        </div>
+        <div class="stat-icon icon-amber" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">Akses Cepat Modul</h3>
+        <span class="muted">{{ 'Mode Pengelola (CRUD)' if current_role == 'ADMIN' else 'Mode Pembaca (Read-Only)' }}</span>
+    </div>
+    <div class="grid-4" style="margin-bottom: 0;">
+        <a href="{{ url_for('list_books') }}" class="quick-link">
+            <span>Katalog Buku</span>
+            <span>&rarr;</span>
+        </a>
+        <a href="{{ url_for('list_members') }}" class="quick-link">
+            <span>Direktori Anggota</span>
+            <span>&rarr;</span>
+        </a>
+        <a href="{{ url_for('list_loans') }}" class="quick-link">
+            <span>Data Peminjaman</span>
+            <span>&rarr;</span>
+        </a>
+        {% if current_role == 'ADMIN' %}
+        <a href="{{ url_for('admin_panel') }}" class="quick-link">
+            <span>Admin &amp; Security Audit</span>
+            <span>&rarr;</span>
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">5 Peminjaman Terbaru</h3>
+        <a href="{{ url_for('list_loans') }}" class="btn btn-secondary btn-sm">Lihat Semua</a>
+    </div>
+    {% if recent_loans %}
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Buku</th>
+                    <th>Anggota</th>
+                    <th>Tanggal Pinjam</th>
+                    <th>Tanggal Kembali</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for loan in recent_loans %}
+                <tr>
+                    <td><span class="code-chip">#{{ loan.id }}</span></td>
+                    <td><strong>{{ loan.book_title }}</strong></td>
+                    <td>{{ loan.member_name }}</td>
+                    <td>{{ loan.borrow_date }}</td>
+                    <td>{{ loan.return_date or '-' }}</td>
+                    <td>
+                        <span class="badge {{ 'badge-borrowed' if loan.status == 'BORROWED' else 'badge-returned' }}">
+                            {{ loan.status }}
+                        </span>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">Belum ada transaksi peminjaman yang tercatat.</div>
+    {% endif %}
+</div>
+{% endblock %}

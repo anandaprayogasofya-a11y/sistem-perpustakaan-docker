@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Data Buku — Sistem Perpustakaan Aman{% endblock %}
+{% block page_heading %}Katalog Buku{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">Pencarian Katalog Buku</h2>
+        <span class="badge badge-info">{{ books|length }} judul ditampilkan</span>
+    </div>
+    <form method="get" action="{{ url_for('list_books') }}" class="search-bar">
+        <div class="search-field">
+            <label for="q">Cari Judul, Penulis, atau ISBN</label>
+            <input id="q" name="q" type="text" value="{{ query }}" placeholder="Contoh: Cloud Security, 978-602...">
+        </div>
+        <button type="submit" class="btn-primary">Cari Buku</button>
+        {% if query %}
+        <a href="{{ url_for('list_books') }}" class="btn btn-secondary">Reset</a>
+        {% endif %}
+    </form>
+</div>
+
+{% if current_role == 'ADMIN' %}
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">{{ 'Edit Buku #' ~ edit_book.id if edit_book else 'Tambah Buku' }}</h3>
+        <span class="badge badge-admin">Khusus ADMIN</span>
+    </div>
+    <form method="post" action="{{ url_for('edit_book', book_id=edit_book.id) if edit_book else url_for('create_book') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="form-grid">
+            <div>
+                <label for="title">Judul Buku</label>
+                <input id="title" name="title" type="text" required value="{{ edit_book.title if edit_book else '' }}" placeholder="Judul lengkap buku">
+            </div>
+            <div>
+                <label for="author">Penulis</label>
+                <input id="author" name="author" type="text" required value="{{ edit_book.author if edit_book else '' }}" placeholder="Nama penulis">
+            </div>
+            <div>
+                <label for="isbn">ISBN</label>
+                <input id="isbn" name="isbn" type="text" required value="{{ edit_book.isbn if edit_book else '' }}" placeholder="978-xxx-xxx">
+            </div>
+            <div>
+                <label for="stock">Stok</label>
+                <input id="stock" name="stock" type="number" min="0" required value="{{ edit_book.stock if edit_book else 1 }}">
+            </div>
+        </div>
+        <div class="actions-cell">
+            <button type="submit" class="btn-primary">{{ 'Simpan Perubahan' if edit_book else 'Tambah Buku' }}</button>
+            {% if edit_book %}
+            <a href="{{ url_for('list_books') }}" class="btn btn-secondary">Batal</a>
+            {% endif %}
+        </div>
+    </form>
+</div>
+{% endif %}
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">Daftar Buku</h3>
+    </div>
+    {% if books %}
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Judul</th>
+                    <th>Penulis</th>
+                    <th>ISBN</th>
+                    <th>Stok</th>
+                    {% if current_role == 'ADMIN' %}<th>Aksi</th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for book in books %}
+                <tr>
+                    <td><span class="code-chip">#{{ book.id }}</span></td>
+                    <td><strong>{{ book.title }}</strong></td>
+                    <td>{{ book.author }}</td>
+                    <td><span class="code-chip">{{ book.isbn }}</span></td>
+                    <td>
+                        <span class="badge {{ 'badge-success' if book.stock > 0 else 'badge-danger' }}">
+                            {{ book.stock }} tersedia
+                        </span>
+                    </td>
+                    {% if current_role == 'ADMIN' %}
+                    <td>
+                        <div class="actions-cell">
+                            <a href="{{ url_for('edit_book', book_id=book.id) }}" class="btn btn-secondary btn-sm">Edit</a>
+                            <form method="post" action="{{ url_for('delete_book', book_id=book.id) }}" class="inline-form">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                <button type="submit" class="btn-danger btn-sm">Hapus</button>
+                            </form>
+                        </div>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">Belum ada data buku yang tersedia.</div>
+    {% endif %}
+</div>
+{% endblock %}

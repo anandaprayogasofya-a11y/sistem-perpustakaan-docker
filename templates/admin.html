@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}Admin &amp; Security Audit — Sistem Perpustakaan Aman{% endblock %}
+{% block page_heading %}Panel Admin &amp; Security Audit{% endblock %}
+
+{% block content %}
+<div class="hero-banner" style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 65%, #334155 100%);">
+    <div>
+        <h1>Panel Admin &amp; Security Audit</h1>
+        <p>Pemantauan konfigurasi keamanan container, akun RBAC, serta jejak audit Zero Trust.</p>
+    </div>
+    <span class="badge badge-admin" style="font-size: 0.85rem; padding: 0.38rem 0.9rem;">ADMIN ONLY</span>
+</div>
+
+<div class="grid-4">
+    <div class="stat-card">
+        <div>
+            <div class="stat-label">Runtime OS User</div>
+            <div style="font-size: 0.98rem; font-weight: 700;">{{ posture.runtime_user }}</div>
+        </div>
+        <span class="badge badge-success">Non-Root</span>
+    </div>
+    <div class="stat-card">
+        <div>
+            <div class="stat-label">Cookie HttpOnly</div>
+            <div style="font-size: 0.98rem; font-weight: 700;">{{ posture.session_cookie_httponly }}</div>
+        </div>
+        <span class="badge badge-success">Protected</span>
+    </div>
+    <div class="stat-card">
+        <div>
+            <div class="stat-label">Cookie SameSite</div>
+            <div style="font-size: 0.98rem; font-weight: 700;">{{ posture.session_cookie_samesite }}</div>
+        </div>
+        <span class="badge badge-info">CSRF Safe</span>
+    </div>
+    <div class="stat-card">
+        <div>
+            <div class="stat-label">Cookie Secure (TLS)</div>
+            <div style="font-size: 0.98rem; font-weight: 700;">{{ posture.session_cookie_secure }}</div>
+        </div>
+        <span class="badge badge-info">Local HTTP</span>
+    </div>
+</div>
+
+<div class="grid-2">
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">Konfigurasi Storage &amp; Session</h3>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <tbody>
+                    <tr><th>Runtime OS User</th><td><span class="code-chip">{{ posture.runtime_user }}</span></td></tr>
+                    <tr><th>Database Path</th><td><span class="code-chip">{{ posture.database_path }}</span></td></tr>
+                    <tr><th>HttpOnly / SameSite</th><td>{{ posture.session_cookie_httponly }} / {{ posture.session_cookie_samesite }}</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">Daftar Akun RBAC</h3>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Username</th>
+                        <th>Role</th>
+                        <th>Dibuat Pada</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                    <tr>
+                        <td><span class="code-chip">#{{ user.id }}</span></td>
+                        <td><strong>{{ user.username }}</strong></td>
+                        <td>
+                            <span class="badge {{ 'badge-admin' if user.role == 'ADMIN' else 'badge-user' }}">
+                                {{ user.role }}
+                            </span>
+                        </td>
+                        <td class="muted">{{ user.created_at }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">Log Aktivitas Keamanan (50 Terbaru)</h3>
+        <span class="badge badge-info">{{ audit_logs|length }} event tercatat</span>
+    </div>
+    {% if audit_logs %}
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Waktu</th>
+                    <th>User</th>
+                    <th>Role</th>
+                    <th>Aksi</th>
+                    <th>Target</th>
+                    <th>Hasil</th>
+                    <th>Detail</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in audit_logs %}
+                <tr>
+                    <td class="muted">{{ log.event_time }}</td>
+                    <td><strong>{{ log.username }}</strong></td>
+                    <td>{{ log.role }}</td>
+                    <td><span class="code-chip">{{ log.action }}</span></td>
+                    <td><span class="code-chip">{{ log.target }}</span></td>
+                    <td>
+                        <span class="badge {{ 'badge-deny' if log.outcome == 'DENY' else 'badge-allow' }}">
+                            {{ log.outcome }}
+                        </span>
+                    </td>
+                    <td class="muted">{{ log.detail }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">Belum ada log audit yang tercatat.</div>
+    {% endif %}
+</div>
+{% endblock %}

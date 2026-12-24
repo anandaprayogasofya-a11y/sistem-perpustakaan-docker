@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Data Anggota — Sistem Perpustakaan Aman{% endblock %}
+{% block page_heading %}Direktori Anggota{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">Pencarian Anggota</h2>
+        <span class="badge badge-info">{{ members|length }} anggota ditampilkan</span>
+    </div>
+    <form method="get" action="{{ url_for('list_members') }}" class="search-bar">
+        <div class="search-field">
+            <label for="q">Cari Nama, Email, atau Kode Anggota</label>
+            <input id="q" name="q" type="text" value="{{ query }}" placeholder="Contoh: Budi, ANG-001...">
+        </div>
+        <button type="submit" class="btn-primary">Cari Anggota</button>
+        {% if query %}
+        <a href="{{ url_for('list_members') }}" class="btn btn-secondary">Reset</a>
+        {% endif %}
+    </form>
+</div>
+
+{% if current_role == 'ADMIN' %}
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">{{ 'Edit Anggota #' ~ edit_member.id if edit_member else 'Tambah Anggota' }}</h3>
+        <span class="badge badge-admin">Khusus ADMIN</span>
+    </div>
+    <form method="post" action="{{ url_for('edit_member', member_id=edit_member.id) if edit_member else url_for('create_member') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="form-grid">
+            <div>
+                <label for="name">Nama Lengkap</label>
+                <input id="name" name="name" type="text" required value="{{ edit_member.name if edit_member else '' }}" placeholder="Nama lengkap anggota">
+            </div>
+            <div>
+                <label for="email">Email</label>
+                <input id="email" name="email" type="email" required value="{{ edit_member.email if edit_member else '' }}" placeholder="nama@kampus.ac.id">
+            </div>
+            <div>
+                <label for="member_code">Kode Anggota</label>
+                <input id="member_code" name="member_code" type="text" required value="{{ edit_member.member_code if edit_member else '' }}" placeholder="ANG-001">
+            </div>
+        </div>
+        <div class="actions-cell">
+            <button type="submit" class="btn-primary">{{ 'Simpan Perubahan' if edit_member else 'Tambah Anggota' }}</button>
+            {% if edit_member %}
+            <a href="{{ url_for('list_members') }}" class="btn btn-secondary">Batal</a>
+            {% endif %}
+        </div>
+    </form>
+</div>
+{% endif %}
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">Daftar Anggota</h3>
+    </div>
+    {% if members %}
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Kode</th>
+                    <th>Nama</th>
+                    <th>Email</th>
+                    {% if current_role == 'ADMIN' %}<th>Aksi</th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for member in members %}
+                <tr>
+                    <td><span class="code-chip">#{{ member.id }}</span></td>
+                    <td><span class="code-chip">{{ member.member_code }}</span></td>
+                    <td><strong>{{ member.name }}</strong></td>
+                    <td>{{ member.email }}</td>
+                    {% if current_role == 'ADMIN' %}
+                    <td>
+                        <div class="actions-cell">
+                            <a href="{{ url_for('edit_member', member_id=member.id) }}" class="btn btn-secondary btn-sm">Edit</a>
+                            <form method="post" action="{{ url_for('delete_member', member_id=member.id) }}" class="inline-form">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                <button type="submit" class="btn-danger btn-sm">Hapus</button>
+                            </form>
+                        </div>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">Belum ada data anggota yang terdaftar.</div>
+    {% endif %}
+</div>
+{% endblock %}
